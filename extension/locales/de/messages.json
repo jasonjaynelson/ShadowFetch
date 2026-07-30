@@ -1,0 +1,18 @@
+{
+  "extName": { "message": "ShadowFetch" },
+  "extDescription": { "message": "Datenschutz-first Video-Download-Manager. HLS, DASH, MP4 — vollständig lokal." },
+  "popupTitle": { "message": "Erkannte Medien" },
+  "noMedia": { "message": "Keine abspielbaren Medien auf dieser Seite erkannt." },
+  "download": { "message": "Herunterladen" },
+  "downloadBest": { "message": "Beste Qualität" },
+  "batchDownload": { "message": "Auswahl herunterladen" },
+  "preview": { "message": "Vorschau" },
+  "settings": { "message": "Einstellungen" },
+  "companionMissing": { "message": "Companion-App nicht verbunden. Einfache Downloads funktionieren weiter." },
+  "companionReady": { "message": "Companion verbunden" },
+  "quality": { "message": "Qualität" },
+  "format": { "message": "Format" },
+  "queue": { "message": "Warteschlange" },
+  "history": { "message": "Verlauf" },
+  "privacyNote": { "message": "Keine Telemetrie. Alles wird lokal verarbeitet." }
+}

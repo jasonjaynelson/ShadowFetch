@@ -1,0 +1,30 @@
+{
+  "name": "shadowfetch",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Privacy-first video download manager — MV3 extension + Tauri companion",
+  "license": "MIT",
+  "workspaces": [
+    "extension",
+    "companion",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w packages/shared && npm run build -w extension && npm run build -w companion",
+    "build:ext": "npm run build -w packages/shared && npm run build -w extension",
+    "build:app": "npm run build -w packages/shared && npm run build -w companion",
+    "dev:ext": "npm run dev -w extension",
+    "dev:app": "npm run tauri dev -w companion",
+    "typecheck": "npm run typecheck -w packages/shared && npm run typecheck -w extension && npm run typecheck -w companion",
+    "lint": "eslint . --ext .ts,.tsx --max-warnings 0 || true",
+    "pack:ext": "npm run build:ext && node scripts/pack-extension.mjs",
+    "setup": "node scripts/setup.mjs",
+    "fetch-tools": "node scripts/fetch-tools.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  }
+}

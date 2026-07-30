@@ -1,0 +1,51 @@
+{
+  "extName": {
+    "message": "ShadowFetch",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "隐私优先的视频下载管理器。检测 HLS、DASH、MP4 等 — 完全本地处理。"
+  },
+  "popupTitle": {
+    "message": "检测到的媒体"
+  },
+  "noMedia": {
+    "message": "此页面未检测到可播放媒体。"
+  },
+  "download": {
+    "message": "下载"
+  },
+  "downloadBest": {
+    "message": "最佳画质"
+  },
+  "batchDownload": {
+    "message": "下载所选"
+  },
+  "preview": {
+    "message": "预览"
+  },
+  "settings": {
+    "message": "设置"
+  },
+  "companionMissing": {
+    "message": "未连接桌面伴侣应用。仍可通过浏览器下载简单文件。"
+  },
+  "companionReady": {
+    "message": "伴侣应用已连接"
+  },
+  "quality": {
+    "message": "画质"
+  },
+  "format": {
+    "message": "格式"
+  },
+  "queue": {
+    "message": "队列"
+  },
+  "history": {
+    "message": "历史"
+  },
+  "privacyNote": {
+    "message": "无遥测。所有处理均在本地完成。"
+  }
+}

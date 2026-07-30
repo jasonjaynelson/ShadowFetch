@@ -1,0 +1,52 @@
+{
+  "extName": {
+    "message": "ShadowFetch",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Privacy-first video download manager. Detect HLS, DASH, MP4 and more — fully local.",
+    "description": "Extension description"
+  },
+  "popupTitle": {
+    "message": "Detected media"
+  },
+  "noMedia": {
+    "message": "No playable media detected on this page."
+  },
+  "download": {
+    "message": "Download"
+  },
+  "downloadBest": {
+    "message": "Best quality"
+  },
+  "batchDownload": {
+    "message": "Download selected"
+  },
+  "preview": {
+    "message": "Preview"
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "companionMissing": {
+    "message": "Companion app not connected. Simple downloads still work via the browser."
+  },
+  "companionReady": {
+    "message": "Companion connected"
+  },
+  "quality": {
+    "message": "Quality"
+  },
+  "format": {
+    "message": "Format"
+  },
+  "queue": {
+    "message": "Queue"
+  },
+  "history": {
+    "message": "History"
+  },
+  "privacyNote": {
+    "message": "No telemetry. All processing is local."
+  }
+}

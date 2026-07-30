@@ -1,0 +1,18 @@
+{
+  "extName": { "message": "ShadowFetch" },
+  "extDescription": { "message": "プライバシー優先の動画ダウンロードマネージャー。HLS・DASH・MP4 などを完全ローカルで処理。" },
+  "popupTitle": { "message": "検出されたメディア" },
+  "noMedia": { "message": "このページで再生可能なメディアは見つかりませんでした。" },
+  "download": { "message": "ダウンロード" },
+  "downloadBest": { "message": "最高画質" },
+  "batchDownload": { "message": "選択をダウンロード" },
+  "preview": { "message": "プレビュー" },
+  "settings": { "message": "設定" },
+  "companionMissing": { "message": "コンパニオンアプリ未接続。簡易ダウンロードはブラウザ経由で可能です。" },
+  "companionReady": { "message": "コンパニオン接続済み" },
+  "quality": { "message": "画質" },
+  "format": { "message": "形式" },
+  "queue": { "message": "キュー" },
+  "history": { "message": "履歴" },
+  "privacyNote": { "message": "テレメトリなし。すべてローカルで処理します。" }
+}

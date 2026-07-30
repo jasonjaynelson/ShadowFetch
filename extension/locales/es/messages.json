@@ -1,0 +1,18 @@
+{
+  "extName": { "message": "ShadowFetch" },
+  "extDescription": { "message": "Gestor de descargas de vídeo con privacidad primero. HLS, DASH, MP4 — todo local." },
+  "popupTitle": { "message": "Medios detectados" },
+  "noMedia": { "message": "No se detectó medio reproducible en esta página." },
+  "download": { "message": "Descargar" },
+  "downloadBest": { "message": "Mejor calidad" },
+  "batchDownload": { "message": "Descargar selección" },
+  "preview": { "message": "Vista previa" },
+  "settings": { "message": "Ajustes" },
+  "companionMissing": { "message": "App companion no conectada. Las descargas simples siguen funcionando." },
+  "companionReady": { "message": "Companion conectado" },
+  "quality": { "message": "Calidad" },
+  "format": { "message": "Formato" },
+  "queue": { "message": "Cola" },
+  "history": { "message": "Historial" },
+  "privacyNote": { "message": "Sin telemetría. Todo el procesamiento es local." }
+}

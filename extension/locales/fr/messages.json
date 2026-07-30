@@ -1,0 +1,18 @@
+{
+  "extName": { "message": "ShadowFetch" },
+  "extDescription": { "message": "Gestionnaire de téléchargement vidéo axé sur la confidentialité. HLS, DASH, MP4 — entièrement local." },
+  "popupTitle": { "message": "Médias détectés" },
+  "noMedia": { "message": "Aucun média lisible détecté sur cette page." },
+  "download": { "message": "Télécharger" },
+  "downloadBest": { "message": "Meilleure qualité" },
+  "batchDownload": { "message": "Télécharger la sélection" },
+  "preview": { "message": "Aperçu" },
+  "settings": { "message": "Paramètres" },
+  "companionMissing": { "message": "Application companion non connectée. Les téléchargements simples restent possibles." },
+  "companionReady": { "message": "Companion connecté" },
+  "quality": { "message": "Qualité" },
+  "format": { "message": "Format" },
+  "queue": { "message": "File" },
+  "history": { "message": "Historique" },
+  "privacyNote": { "message": "Pas de télémétrie. Tout le traitement est local." }
+}

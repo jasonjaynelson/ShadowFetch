@@ -1,0 +1,51 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build
+dist/
+build/
+*.zip
+*.crx
+*.xpi
+target/
+.vite/
+out/
+
+# Tools binaries (fetched at build/setup)
+companion/src-tauri/binaries/yt-dlp*
+companion/src-tauri/binaries/ffmpeg*
+companion/src-tauri/binaries/ffprobe*
+companion/src-tauri/binaries/aria2c*
+
+# Env & secrets
+.env
+.env.*
+*.pem
+*.p12
+*.key
+
+# IDE / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*.swo
+
+# Logs & runtime
+*.log
+logs/
+.shadowfetch/
+queue-state.json
+history.json
+
+# Tauri
+companion/src-tauri/gen/
+companion/src-tauri/WixTools/
+
+# Test / coverage
+coverage/
+.nyc_output/

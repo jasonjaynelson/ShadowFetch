@@ -1,0 +1,64 @@
+[package]
+name = "shadowfetch-companion"
+version = "0.1.0"
+description = "ShadowFetch Companion — local yt-dlp/FFmpeg download engine"
+authors = ["ShadowFetch Contributors"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.77"
+default-run = "shadowfetch-companion"
+
+[lib]
+name = "shadowfetch_companion_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "shadowfetch-companion"
+path = "src/main.rs"
+
+[[bin]]
+name = "shadowfetch-nm-host"
+path = "src/bin/nm_host.rs"
+
+[[bin]]
+name = "shadowfetch"
+path = "src/bin/cli.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-shell = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-global-shortcut = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+dirs = "6"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+futures-util = "0.3"
+which = "7"
+regex = "1"
+parking_lot = "0.12"
+once_cell = "1"
+clap = { version = "4", features = ["derive"] }
+byteorder = "1"
+sysinfo = "0.33"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
