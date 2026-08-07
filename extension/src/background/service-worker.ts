@@ -1,6 +1,10 @@
 /**
  * ShadowFetch MV3 service worker.
- * Orchestrates media detection, badge, downloads, and companion bridge.
+ *
+ * Single coordination point: network + content-script detections, badge,
+ * download routing (browser vs Companion), and native-messaging bridge.
+ * In-memory maps are the hot path; session/local storage is the popup fallback
+ * after SW sleep.
  */
 import browser from "webextension-polyfill";
 import {
@@ -38,8 +42,11 @@ import {
   onNativeMessage,
 } from "../shared/native-bridge";
 
+/** Live detections per tab (authoritative while SW is awake). */
 const tabMedia = new Map<number, DetectedMedia[]>();
+/** Per-tab URL de-dupe; manifests re-probe even if already seen. */
 const seenUrls = new Map<number, Set<string>>();
+/** In-flight HLS master probes — avoid stampeding the same playlist. */
 const probingHls = new Set<string>();
 
 // ── Lifecycle ──────────────────────────────────────────────────────────
@@ -101,6 +108,10 @@ browser.webRequest.onHeadersReceived.addListener(
   ["responseHeaders"]
 );
 
+/**
+ * Ingest a network response that looked like media.
+ * HLS gets a provisional entry immediately, then probe upgrades formats.
+ */
 async function addMediaFromNetwork(
   tabId: number,
   url: string,
@@ -230,6 +241,10 @@ async function addMediaFromNetwork(
   await upsertMedia(tabId, [media]);
 }
 
+/**
+ * Fetch and parse an m3u8. Masters yield a full quality ladder; media playlists
+ * trigger guesses for a parent master so we don't lock users to one rung.
+ */
 async function probeHlsMaster(
   tabId: number,
   masterUrl: string,
@@ -414,10 +429,16 @@ interface DownloadRequest {
   media: DetectedMedia;
   formatId?: string;
   quality?: string;
+  /** Explicit override; undefined means "policy decides from stream kind + settings". */
   useCompanion?: boolean;
   options?: DownloadOptions;
 }
 
+/**
+ * Route a download: progressive → chrome.downloads when possible;
+ * HLS/DASH/blob/YouTube policy → Companion. Falls back only when the stream
+ * does not strictly need Companion.
+ */
 async function downloadMedia(req: DownloadRequest): Promise<{ ok: boolean; method: string; error?: string; jobId?: string }> {
   const settings = await getSettings();
   const media = req.media;
@@ -632,7 +653,7 @@ onNativeMessage((msg) => {
   }
 });
 
-// Keep-alive via alarms (MV3 service worker can sleep)
+// Periodic ping keeps the native port warm while connected; MV3 SW otherwise sleeps.
 browser.alarms.create("sf-keepalive", { periodInMinutes: 1 });
 browser.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "sf-keepalive" && isCompanionConnected()) {

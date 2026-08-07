@@ -1,3 +1,8 @@
+//! ShadowFetch Companion — Tauri desktop host for yt-dlp downloads.
+//!
+//! Boots tools, queue worker, system tray, and native-messaging manifests so
+//! the browser extension can enqueue jobs without embedding download logic.
+
 mod commands;
 mod download;
 mod native_messaging;
@@ -18,6 +23,7 @@ use crate::queue::DownloadQueue;
 use crate::tools::ToolManager;
 use crate::types::AppSettings;
 
+/// Shared app state injected into every Tauri command.
 pub struct AppState {
     pub queue: Arc<DownloadQueue>,
     pub tools: Arc<ToolManager>,
@@ -48,7 +54,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .manage(state)
         .setup(move |app| {
-            // Auto-update tools on launch
+            // Ensure yt-dlp/ffmpeg exist before the first enqueue from the extension
             let tools_bg = tools.clone();
             let settings_bg = app.state::<AppState>().settings.clone();
             tauri::async_runtime::spawn(async move {
@@ -62,13 +68,13 @@ pub fn run() {
                 }
             });
 
-            // Start queue worker
+            // Queue worker runs for the process lifetime
             let q = queue.clone();
             tauri::async_runtime::spawn(async move {
                 q.run_loop().await;
             });
 
-            // System tray
+            // System tray: companion is meant to stay resident for native messaging
             let show_i = MenuItem::with_id(app, "show", "Show ShadowFetch", true, None::<&str>)?;
             let quit_i = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show_i, &quit_i])?;
@@ -103,7 +109,7 @@ pub fn run() {
                 })
                 .build(app)?;
 
-            // Minimize to tray on close
+            // Close → hide: killing the process would drop the NM host registration path
             if let Some(window) = app.get_webview_window("main") {
                 let window_ = window.clone();
                 window.on_window_event(move |event| {

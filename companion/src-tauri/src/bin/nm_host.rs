@@ -1,5 +1,8 @@
 //! Native Messaging host — stdio JSON protocol with the browser extension.
-//! Message framing: 4-byte little-endian length + UTF-8 JSON body.
+//!
+//! Message framing: 4-byte little-endian length + UTF-8 JSON body (Chrome/Firefox).
+//! This process is short-lived per connection; heavy work is delegated to the
+//! `shadowfetch` CLI so downloads survive host recycle.
 
 use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
 use serde::{Deserialize, Serialize};
@@ -34,7 +37,7 @@ struct EnvelopeOut {
 }
 
 fn main() {
-    // Log to file — stdout is reserved for NM protocol
+    // stdout is the NM wire; never print logs there
     let _ = init_log();
 
     let stdin = io::stdin();
@@ -233,6 +236,7 @@ fn enqueue_via_cli(payload: Option<&serde_json::Value>) -> Result<serde_json::Va
     }))
 }
 
+/// Run CLI and parse the last JSON line (CLI may emit progress on other streams).
 fn run_cli_json(args: &[&str]) -> Result<serde_json::Value, String> {
     let bin = resolve_cli_bin()?;
     let output = Command::new(&bin)
@@ -252,6 +256,7 @@ fn run_cli_json(args: &[&str]) -> Result<serde_json::Value, String> {
     serde_json::from_str(line).map_err(|e| format!("parse cli json: {e} · {line}"))
 }
 
+/// Prefer sibling `shadowfetch` next to this host binary (installed together).
 fn resolve_cli_bin() -> Result<PathBuf, String> {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
@@ -266,6 +271,7 @@ fn resolve_cli_bin() -> Result<PathBuf, String> {
     which::which("shadowfetch").map_err(|_| "shadowfetch CLI not found".into())
 }
 
+/// Chrome NM max practical size; reject pathological lengths early.
 fn read_message(reader: &mut impl Read) -> io::Result<Vec<u8>> {
     let len = reader.read_u32::<LittleEndian>()? as usize;
     if len > 1024 * 1024 {

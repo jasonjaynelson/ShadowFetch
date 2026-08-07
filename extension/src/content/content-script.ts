@@ -1,5 +1,8 @@
 /**
  * Content script: DOM media scan + page title/metadata extraction.
+ *
+ * Complements webRequest detection with element attributes, JSON-LD, and a
+ * page-world fetch/XHR hook (for MSE URLs the extension world never sees).
  * Runs in all frames; posts findings to the service worker.
  */
 import browser from "webextension-polyfill";
@@ -419,7 +422,11 @@ function publish(items: DetectedMedia[]): void {
   }
 }
 
-// Intercept fetch/XHR in page world via injected script for blob/MSE URLs
+/**
+ * Inject into the page JS world so we see same-origin fetch/XHR media URLs
+ * that never surface as extension-isolated network events (common with MSE).
+ * CSP may block injection; network listener remains the safety net.
+ */
 function injectPageHook(): void {
   const script = document.createElement("script");
   script.textContent = `(${pageHook.toString()})();`;
@@ -427,6 +434,7 @@ function injectPageHook(): void {
   script.remove();
 }
 
+/** Runs in page context — must stay self-contained (no extension imports). */
 function pageHook(): void {
   const emit = (url: string, mime?: string) => {
     window.postMessage({ source: "shadowfetch-page", type: "MEDIA_URL", url, mime }, "*");

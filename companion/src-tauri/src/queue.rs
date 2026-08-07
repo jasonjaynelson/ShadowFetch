@@ -1,3 +1,9 @@
+//! Concurrent download queue with persistence and cooperative cancel.
+//!
+//! Jobs are ordered; active work is limited by `concurrent_downloads`.
+//! Cancel/pause signal in-flight yt-dlp via a `watch` channel rather than
+//! tracking OS PIDs. State is flushed to `queue-state.json` for restart recovery.
+
 use crate::download::{job_fingerprint, DownloadEngine};
 use crate::tools::ToolManager;
 use crate::types::{AppSettings, DownloadJob, DownloadOptions, JobStatus};
@@ -11,9 +17,12 @@ pub struct DownloadQueue {
     tools: Arc<ToolManager>,
     settings: Arc<RwLock<AppSettings>>,
     jobs: RwLock<HashMap<String, DownloadJob>>,
+    /// FIFO of job ids waiting to start (not including active runners).
     order: RwLock<VecDeque<String>>,
+    /// Active job id → cancel flag sender (`true` = cancel).
     active: RwLock<HashMap<String, watch::Sender<bool>>>,
     history: RwLock<Vec<DownloadJob>>,
+    /// Fingerprint → job id to reject duplicate URL+quality while still queued/running.
     fingerprints: RwLock<HashMap<String, String>>,
     notify: Notify,
 }
@@ -42,6 +51,7 @@ impl DownloadQueue {
         *self.settings.write() = settings;
     }
 
+    /// Enqueue a new job; errors on an identical in-flight fingerprint.
     pub fn enqueue(
         &self,
         url: String,
@@ -72,6 +82,7 @@ impl DownloadQueue {
         Ok(job)
     }
 
+    /// Signal cancel to the runner if active, then mark paused (re-queueable).
     pub fn pause(&self, id: &str) -> Result<DownloadJob, String> {
         if let Some(tx) = self.active.write().remove(id) {
             let _ = tx.send(true);
@@ -123,6 +134,7 @@ impl DownloadQueue {
         Ok(job)
     }
 
+    /// Move job to the front of the waiting queue (does not preempt mid-download).
     pub fn prioritize(&self, id: &str) -> Result<DownloadJob, String> {
         let mut order = self.order.write();
         if let Some(pos) = order.iter().position(|x| x == id) {
@@ -136,10 +148,12 @@ impl DownloadQueue {
         Ok(job)
     }
 
+    /// Waiting + active non-terminal jobs for the UI.
     pub fn list(&self) -> Vec<DownloadJob> {
         let order = self.order.read();
         let jobs = self.jobs.read();
         let mut list: Vec<_> = order.iter().filter_map(|id| jobs.get(id).cloned()).collect();
+        // Active jobs are removed from `order` while running — reattach for display
         for (id, job) in jobs.iter() {
             if !order.iter().any(|x| x == id)
                 && matches!(
@@ -183,7 +197,7 @@ impl DownloadQueue {
         self.jobs.read().get(id).cloned()
     }
 
-    /// Main worker loop — call once with Arc<Self>.
+    /// Main worker loop — spawn once with `Arc<Self>` for the process lifetime.
     pub async fn run_loop(self: Arc<Self>) {
         loop {
             let concurrent = self.settings.read().concurrent_downloads.max(1) as usize;
@@ -224,7 +238,7 @@ impl DownloadQueue {
             let settings = self.settings.read().clone();
             let engine = DownloadEngine::new(self.tools.clone());
 
-            // Periodically flush progress into shared map while running
+            // Watchdog: exits when the job leaves `active` after run_job returns
             let queue = self.clone();
             let job_id = id.clone();
             let progress_handle = tokio::spawn({
@@ -267,6 +281,7 @@ impl DownloadQueue {
                 }
                 self.jobs.write().remove(&id);
             } else {
+                // Paused mid-flight: keep in jobs map for resume
                 self.jobs.write().insert(id.clone(), job);
             }
 
@@ -288,6 +303,7 @@ impl DownloadQueue {
         }
     }
 
+    /// Restore history and re-queue interrupted jobs after a process restart.
     fn load_persisted(&self) {
         let path = AppSettings::config_dir().join("queue-state.json");
         let Ok(data) = std::fs::read_to_string(path) else {
@@ -316,6 +332,7 @@ impl DownloadQueue {
                         | JobStatus::Queued
                         | JobStatus::Paused
                 ) {
+                    // In-flight work cannot resume mid-file; re-queue cleanly
                     if job.status != JobStatus::Paused {
                         job.status = JobStatus::Queued;
                         job.progress = 0.0;

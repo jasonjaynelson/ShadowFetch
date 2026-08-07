@@ -1,3 +1,7 @@
+/**
+ * Extension popup: list detected media for the active tab, pick quality,
+ * and kick off browser or Companion downloads via the service worker.
+ */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import browser from "webextension-polyfill";
 import {
@@ -262,6 +266,7 @@ export function App() {
   );
 }
 
+/** One detected stream row: quality select defaults away from adaptive "playing" rungs. */
 function MediaRow({
   media,
   selected,

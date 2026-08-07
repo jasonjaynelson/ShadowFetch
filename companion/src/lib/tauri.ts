@@ -1,3 +1,9 @@
+/**
+ * Typed wrappers around Tauri `invoke` commands.
+ *
+ * When opened as a plain Vite page (no webview), mocks keep the UI workable
+ * for layout/dev without a Rust backend.
+ */
 import { invoke } from "@tauri-apps/api/core";
 
 export interface DownloadOptions {

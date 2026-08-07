@@ -1,3 +1,10 @@
+/**
+ * Native messaging bridge to ShadowFetch Companion.
+ *
+ * Uses a long-lived Port so we can request/response-correlate with message ids
+ * and fan out unsolicited progress events. Connection is lazy and intentionally
+ * short-timeout on handshake so a missing host never blocks the UI for 30s.
+ */
 import browser from "webextension-polyfill";
 import {
   NATIVE_HOST_NAME,
@@ -19,10 +26,12 @@ type Pending = {
 
 let port: browser.Runtime.Port | null = null;
 let connected = false;
+/** In-flight connect promise — coalesces concurrent connectCompanion() callers. */
 let connecting: Promise<boolean> | null = null;
 const pending = new Map<string, Pending>();
 const listeners = new Set<(msg: NativeEnvelope) => void>();
 
+/** Subscribe to all inbound envelopes (including progress). Returns unsubscribe. */
 export function onNativeMessage(cb: (msg: NativeEnvelope) => void): () => void {
   listeners.add(cb);
   return () => listeners.delete(cb);
@@ -40,6 +49,7 @@ function dispatch(msg: NativeEnvelope): void {
       /* ignore listener errors */
     }
   }
+  // Resolve the waiting request, if this is a correlated reply
   if (msg.id && pending.has(msg.id)) {
     const p = pending.get(msg.id)!;
     clearTimeout(p.timer);
@@ -49,6 +59,10 @@ function dispatch(msg: NativeEnvelope): void {
   }
 }
 
+/**
+ * Open the native host port and complete a ping handshake.
+ * @param timeoutMs Keep low for UI paths; enqueue uses a separate send timeout.
+ */
 export async function connectCompanion(timeoutMs = 2500): Promise<boolean> {
   if (connected && port) return true;
   if (connecting) return connecting;
@@ -67,6 +81,7 @@ export async function connectCompanion(timeoutMs = 2500): Promise<boolean> {
         connected = false;
         port = null;
         const err = browser.runtime.lastError?.message || "Companion disconnected";
+        // Fail all in-flight RPCs so callers can fall back to browser download
         for (const [id, p] of pending) {
           clearTimeout(p.timer);
           p.reject(new Error(err));
@@ -104,6 +119,10 @@ export function disconnectCompanion(): void {
   connected = false;
 }
 
+/**
+ * Request/response over the open port. Rejects if disconnected or timed out.
+ * Default 30s is for heavy ops; UI/enqueue should pass shorter budgets.
+ */
 export function send<T = unknown>(
   type: NativeMessageType,
   payload?: unknown,
@@ -141,6 +160,7 @@ export function send<T = unknown>(
   });
 }
 
+/** Soft status probe — null when host is offline (never throws for UI). */
 export async function companionPing(): Promise<CompanionStatus | null> {
   const ok = await connectCompanion();
   if (!ok) return null;
@@ -151,6 +171,10 @@ export async function companionPing(): Promise<CompanionStatus | null> {
   }
 }
 
+/**
+ * Accept a job on the Companion queue. Short timeout: host must ACK quickly
+ * and spawn the actual download in the background (see nm_host enqueue).
+ */
 export async function companionEnqueue(
   url: string,
   title: string,

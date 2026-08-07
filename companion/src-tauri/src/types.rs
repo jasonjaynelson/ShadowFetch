@@ -1,9 +1,15 @@
+//! Domain types shared by the queue, download engine, and Tauri IPC.
+//!
+//! Serde uses camelCase so JSON matches the extension / web UI contract
+//! (`@shadowfetch/shared`).
+
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 use uuid::Uuid;
 
+/// Persistent Companion preferences (output path, quality defaults, tooling).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppSettings {
@@ -27,6 +33,7 @@ pub struct AppSettings {
 
 impl Default for AppSettings {
     fn default() -> Self {
+        // Prefer OS Downloads/ShadowFetch so users find files without opening settings
         let output_dir = dirs::download_dir()
             .or_else(dirs::home_dir)
             .map(|p| p.join("ShadowFetch").to_string_lossy().to_string())
@@ -53,6 +60,7 @@ impl Default for AppSettings {
 }
 
 impl AppSettings {
+    /// XDG/config location for settings + queue-state (not the download output dir).
     pub fn config_dir() -> PathBuf {
         dirs::config_dir()
             .unwrap_or_else(|| PathBuf::from("."))
@@ -63,6 +71,7 @@ impl AppSettings {
         Self::config_dir().join("settings.json")
     }
 
+    /// Load settings or create defaults and ensure output/config dirs exist.
     pub fn load() -> Self {
         let path = Self::settings_path();
         if let Ok(data) = fs::read_to_string(&path) {
@@ -85,6 +94,7 @@ impl AppSettings {
     }
 }
 
+/// Job lifecycle — mirrors extension `DownloadStatus` string values via serde.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum JobStatus {
@@ -99,6 +109,7 @@ pub enum JobStatus {
     Cancelled,
 }
 
+/// Per-job yt-dlp overrides; `None` means inherit from [`AppSettings`].
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct DownloadOptions {
@@ -117,6 +128,7 @@ pub struct DownloadOptions {
     pub sponsor_block: Option<bool>,
     pub concurrent_fragments: Option<u32>,
     pub rate_limit: Option<String>,
+    /// Opt-in cookie import from a local browser profile (privacy-sensitive).
     pub cookies_from_browser: Option<bool>,
 }
 
@@ -166,6 +178,7 @@ impl DownloadJob {
         }
     }
 
+    /// Append a log line; cap length so history files stay bounded.
     pub fn log(&mut self, line: impl Into<String>) {
         let line = line.into();
         tracing::info!(job = %self.id, "{line}");
@@ -177,6 +190,7 @@ impl DownloadJob {
     }
 }
 
+/// Lightweight status payload for extension ping / UI sidebar.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CompanionStatus {
@@ -199,7 +213,7 @@ pub struct ToolsStatus {
     pub ready: bool,
 }
 
-/// Native messaging envelope (shared with extension).
+/// Native messaging envelope (shared wire format with the extension).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NativeEnvelope {
     pub v: u32,
@@ -213,6 +227,7 @@ pub struct NativeEnvelope {
     pub ts: i64,
 }
 
+/// Tauri / NM enqueue body.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EnqueueRequest {

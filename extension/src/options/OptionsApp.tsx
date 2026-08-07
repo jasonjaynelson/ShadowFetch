@@ -1,3 +1,7 @@
+/**
+ * Extension options page — detection policy, Companion preferences, appearance.
+ * Persists to chrome.storage.local under the same key the service worker reads.
+ */
 import { useEffect, useState } from "react";
 import browser from "webextension-polyfill";
 import {

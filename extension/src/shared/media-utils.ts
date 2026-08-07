@@ -1,3 +1,9 @@
+/**
+ * Media classification, ranking, and title hygiene for detection pipelines.
+ *
+ * Goals: surface real playable streams, hide thumbs/previews, pick stable
+ * filenames, and merge multi-source detections without flooding the UI.
+ */
 import {
   qualityLabel,
   sanitizeFilename,
@@ -14,6 +20,7 @@ const WEBM_RE = /\.webm(\?|#|$)/i;
 const AUDIO_RE = /\.(mp3|m4a|aac|ogg|opus|flac|wav)(\?|#|$)/i;
 const TS_RE = /\.ts(\?|#|$)/i;
 
+/** Infer container/protocol from URL + Content-Type (mime wins when present). */
 export function classifyUrl(url: string, mime?: string): MediaKind {
   const m = (mime || "").toLowerCase();
   if (m.includes("mpegurl") || m.includes("m3u8") || HLS_RE.test(url)) return "hls";
@@ -26,6 +33,10 @@ export function classifyUrl(url: string, mime?: string): MediaKind {
   return "unknown";
 }
 
+/**
+ * Cheap gate for network interception: keep masters/progressive files,
+ * drop extension chrome, captions, and bare segment URLs.
+ */
 export function isLikelyMediaUrl(url: string, mime?: string): boolean {
   if (!url || url.startsWith("data:") || url.startsWith("chrome") || url.startsWith("moz-extension")) {
     return false;
@@ -107,6 +118,7 @@ export function mediaScore(m: DetectedMedia): number {
   return score;
 }
 
+/** Default container extension for a kind (HLS/DASH remux to mp4 after download). */
 export function extFromKind(kind: MediaKind): string {
   switch (kind) {
     case "hls":
@@ -190,6 +202,7 @@ export function inferQualityFromUrl(url: string): Partial<MediaFormat> {
   return out;
 }
 
+/** Build a single format entry from a URL, layering URL-inferred quality under extras. */
 export function buildFormatFromUrl(
   url: string,
   mime?: string,
@@ -273,6 +286,7 @@ export function qualityRangeLabel(media: DetectedMedia): string {
   return bestQualityLabel(media);
 }
 
+/** Factory for DetectedMedia with id, timestamps, and resolved title/kind defaults. */
 export function createDetectedMedia(input: {
   url: string;
   pageUrl: string;
@@ -372,6 +386,7 @@ export function titleFromMediaUrl(mediaUrl: string): string {
   return "";
 }
 
+/** Heuristic: UUID/hex/token strings make poor human titles. */
 function isHashyId(s: string): boolean {
   const t = s.replace(/[^a-zA-Z0-9]/g, "");
   if (t.length < 8) return false;
@@ -600,6 +615,7 @@ function preferKind(a: MediaKind, b: MediaKind): MediaKind {
   return (rank[b] || 0) >= (rank[a] || 0) ? b : a;
 }
 
+/** Dedup key: same asset under rotating cache-buster query params. */
 function normalizeKey(url: string): string {
   try {
     const u = new URL(url);
@@ -644,6 +660,10 @@ function mergeFormats(a: MediaFormat[], b: MediaFormat[]): MediaFormat[] {
   });
 }
 
+/**
+ * Choose a format for download given a quality preference string.
+ * Skips "playing-only" rungs (current adaptive height, not max available).
+ */
 export function pickBestFormat(media: DetectedMedia, preference = "best"): MediaFormat {
   const formats = media.formats;
   if (!formats.length) {

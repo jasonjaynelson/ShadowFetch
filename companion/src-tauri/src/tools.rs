@@ -1,3 +1,9 @@
+//! Locate, download, and version-check yt-dlp / FFmpeg.
+//!
+//! Resolution order prefers managed installs under the local data dir, then
+//! dev binaries, then PATH. FFmpeg is never auto-downloaded (large binary;
+//! user installs or bundles it).
+
 use crate::types::ToolsStatus;
 use parking_lot::RwLock;
 use std::path::{Path, PathBuf};
@@ -24,6 +30,7 @@ impl ToolManager {
         }
     }
 
+    /// Platform data dir for managed tool binaries (`…/shadowfetch/tools`).
     pub fn tools_dir() -> PathBuf {
         dirs::data_local_dir()
             .unwrap_or_else(|| PathBuf::from("."))
@@ -31,6 +38,7 @@ impl ToolManager {
             .join("tools")
     }
 
+    /// Resolve tools; when `update` is true, self-update or download yt-dlp.
     pub async fn ensure_tools(&self, update: bool) -> Result<(), String> {
         let dir = Self::tools_dir();
         tokio::fs::create_dir_all(&dir)
@@ -87,6 +95,7 @@ impl ToolManager {
         Ok(())
     }
 
+    /// Search tools dir → dev paths → next-to-exe → PATH.
     fn resolve_binary(&self, name: &str, tools_dir: &Path) -> Option<PathBuf> {
         // 1) tools data dir
         let candidate = tools_dir.join(name);
@@ -165,6 +174,7 @@ impl ToolManager {
         Ok(())
     }
 
+    /// Prefer yt-dlp's own `-U`; fall back to a fresh release download.
     pub async fn update_ytdlp(&self) -> Result<(), String> {
         let path = self.yt_dlp.read().clone();
         if let Some(path) = path {
@@ -204,6 +214,7 @@ impl ToolManager {
             yt_dlp_version: self.yt_dlp_ver.read().clone(),
             ffmpeg_path: self.ffmpeg.read().as_ref().map(|p| p.display().to_string()),
             ffmpeg_version: self.ffmpeg_ver.read().clone(),
+            // yt-dlp alone is enough to start; merge needs ffmpeg later
             ready: self.yt_dlp.read().is_some(),
         }
     }

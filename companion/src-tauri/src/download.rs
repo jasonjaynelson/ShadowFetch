@@ -1,4 +1,7 @@
 //! yt-dlp / FFmpeg process runner with progress parsing.
+//!
+//! Spawns yt-dlp with job-specific format/merge flags, streams stdout/stderr
+//! for UI progress, and honors cooperative cancel via `watch::Receiver<bool>`.
 
 use crate::tools::ToolManager;
 use crate::types::{AppSettings, DownloadJob, DownloadOptions, JobStatus};
@@ -18,6 +21,7 @@ impl DownloadEngine {
         Self { tools }
     }
 
+    /// Run one job to completion (or cancel/fail). Mutates `job` in place for progress.
     pub async fn run_job(
         &self,
         job: &mut DownloadJob,
@@ -51,7 +55,7 @@ impl DownloadEngine {
 
         let mut args = build_ytdlp_args(job, settings, &output_tmpl);
 
-        // Prefer ffmpeg location
+        // Prefer our managed ffmpeg over whatever is on PATH
         if let Some(ff) = self.tools.ffmpeg_path() {
             if let Some(parent) = ff.parent() {
                 args.push("--ffmpeg-location".into());
@@ -59,6 +63,7 @@ impl DownloadEngine {
             }
         }
 
+        // Line-oriented progress makes parsing reliable across yt-dlp versions
         args.push("--newline".into());
         args.push("--progress".into());
         args.push(job.url.clone());
@@ -150,7 +155,7 @@ impl DownloadEngine {
             return Err(err);
         }
 
-        // Optional post-process trim via ffmpeg
+        // Optional post-process trim via ffmpeg (stream copy — no re-encode)
         if let (Some(start), Some(end)) = (job.options.trim_start, job.options.trim_end) {
             if let Some(path) = job.output_path.clone() {
                 job.status = JobStatus::Processing;
@@ -199,6 +204,7 @@ impl DownloadEngine {
     }
 }
 
+/// Map job options + global settings into yt-dlp argv (URL appended by caller).
 fn build_ytdlp_args(job: &DownloadJob, settings: &AppSettings, output_tmpl: &str) -> Vec<String> {
     let mut args: Vec<String> = vec![
         "--no-playlist".into(), // single by default; playlist jobs can clear this later
@@ -215,6 +221,7 @@ fn build_ytdlp_args(job: &DownloadJob, settings: &AppSettings, output_tmpl: &str
         .as_deref()
         .unwrap_or(&settings.default_quality);
     if let Some(fid) = &job.options.format_id {
+        // Synthetic extension format ids are not yt-dlp format codes
         if fid != "direct" && fid != "best" {
             args.push("-f".into());
             args.push(fid.clone());
@@ -296,7 +303,7 @@ fn build_ytdlp_args(job: &DownloadJob, settings: &AppSettings, output_tmpl: &str
         args.push("chrome".into());
     }
 
-    // Prefer remux/copy when possible
+    // Prefer remux/copy when possible (avoids quality loss from re-encode)
     args.push("--remux-video".into());
     args.push(if container == "best" {
         "mp4".into()
@@ -307,11 +314,13 @@ fn build_ytdlp_args(job: &DownloadJob, settings: &AppSettings, output_tmpl: &str
     args
 }
 
+/// Translate UI quality strings into yt-dlp `-f` expressions.
 fn push_quality_format(args: &mut Vec<String>, quality: &str) {
     args.push("-f".into());
     let fmt = match quality {
         "best" => "bv*+ba/b".to_string(),
         "audio" | "audio-only" => "ba/b".to_string(),
+        // Height cap: best video ≤ h + best audio, with fallbacks
         h if h.chars().all(|c| c.is_ascii_digit()) => {
             format!("bv*[height<={h}]+ba/b[height<={h}]/bv*+ba/b")
         }
@@ -411,7 +420,7 @@ fn split_num_unit(s: &str) -> Option<(f64, String)> {
     Some((n, unit))
 }
 
-/// Duplicate detection by URL + optional format.
+/// Duplicate detection key: same URL + quality + format while still active.
 pub fn job_fingerprint(url: &str, options: &DownloadOptions) -> String {
     format!(
         "{}|{}|{}",

@@ -1,4 +1,7 @@
-//! ShadowFetch CLI — power-user interface sharing the same tools/queue paths.
+//! ShadowFetch CLI — power-user interface and native-messaging backend.
+//!
+//! The NM host shells out here so short-lived browser hosts do not block on
+//! yt-dlp. Shares tool paths and settings files with the GUI Companion.
 //!
 //! Examples:
 //!   shadowfetch download "https://..." --quality 1080
@@ -409,6 +412,8 @@ fn cmd_history(as_json: bool) {
     println!("{data}");
 }
 
+/// Best-effort job control when the GUI queue worker is not running.
+/// Full control requires the Companion app process.
 fn cmd_job_action(id: &str, action: &str, as_json: bool) {
     // Lightweight state-file ops for NM host when GUI is not running
     if as_json {

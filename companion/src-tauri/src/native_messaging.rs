@@ -1,4 +1,8 @@
 //! Chrome / Firefox Native Messaging host registration.
+//!
+//! Writes host manifests that point browsers at `shadowfetch-nm-host` and
+//! restrict Chrome origins to extension ids listed in
+//! `~/.config/shadowfetch/extension-ids.json` (see `scripts/link-extension.mjs`).
 
 use std::fs;
 use std::path::PathBuf;
@@ -24,6 +28,7 @@ pub fn install_host_manifests(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Chrome requires explicit `allowed_origins`; empty list = host never connects.
 fn load_allowed_origins() -> Vec<String> {
     let path = dirs::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
@@ -107,6 +112,7 @@ fn write_firefox_manifest(host_path: &PathBuf) -> Result<(), String> {
     Ok(())
 }
 
+/// Chromium-family per-user NativeMessagingHosts directories.
 fn chrome_nm_dirs() -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     #[cfg(target_os = "linux")]

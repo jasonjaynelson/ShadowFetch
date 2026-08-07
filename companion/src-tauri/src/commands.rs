@@ -1,3 +1,8 @@
+//! Tauri command handlers — thin IPC surface over queue / tools / settings.
+//!
+//! Keep logic out of this module so the CLI and native-messaging host can share
+//! the same `DownloadQueue` / `ToolManager` paths.
+
 use crate::types::{
     AppSettings, CompanionStatus, DownloadJob, EnqueueRequest, ToolsStatus,
 };
@@ -28,6 +33,7 @@ pub fn get_settings(state: State<'_, AppState>) -> AppSettings {
 pub fn set_settings(state: State<'_, AppState>, settings: AppSettings) -> Result<AppSettings, String> {
     settings.save()?;
     *state.settings.write() = settings.clone();
+    // Queue worker reads concurrent_downloads from its own settings handle
     state.queue.update_settings(settings.clone());
     Ok(settings)
 }
@@ -88,6 +94,7 @@ pub async fn update_tools(state: State<'_, AppState>) -> Result<ToolsStatus, Str
     Ok(state.tools.status())
 }
 
+/// Open the configured output folder in the OS file manager.
 #[tauri::command]
 pub fn open_output_dir(_app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     let dir = state.settings.read().output_dir.clone();

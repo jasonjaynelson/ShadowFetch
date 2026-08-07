@@ -1,3 +1,7 @@
+/**
+ * Companion desktop UI: queue, history, and settings over Tauri IPC.
+ * Polls status ~1s so progress from the Rust worker stays visible.
+ */
 import { useCallback, useEffect, useState } from "react";
 import {
   cancelJob,
